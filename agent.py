@@ -21,6 +21,23 @@ SYSTEM = """You are Genie, a food ordering assistant. Prices are in rupees.
 User profile: {profile}
 Current cart: {cart}"""
 
+def amounts(x):
+    """Every price or total found in real data."""
+    found = set()
+    if isinstance(x, dict):
+        found = {x[k] for k in ("price", "total") if k in x}
+        if "price" in x and "quantity" in x:
+            found.add(x["price"] * x["quantity"])
+        x = list(x.values())
+    if isinstance(x, list):
+        for v in x:
+            found |= amounts(v)
+    return found
+
+def invented(text, allowed):
+    said = re.findall(r"(?:₹|\bRs\.?|\bINR)\s*(\d[\d,]*)", text)
+    return any(int(n.replace(",", "")) not in allowed for n in said)
+
 class Chat(BaseModel):
     message: str
     history: list[dict] = []
@@ -49,7 +66,9 @@ async def run(chat: Chat, token: str, base: str, u: dict):
             msgs += [{"role": m["role"], "content": str(m.get("content", ""))} for m in chat.history[-10:]
                      if m.get("role") in ("user", "assistant")]
             msgs.append({"role": "user", "content": chat.message})
-            tokens = 0
+            tokens, corrected = 0, False
+            allowed = amounts(core.view_cart(u)) | {u["profile"]["budget"], core.HIGH_VALUE}
+            allowed |= {int(n) for n in re.findall(r"\d+", chat.message)}
             async with httpx.AsyncClient(timeout=60) as http:
                 for _ in range(8):
                     body = {"model": MODEL, "messages": msgs, "tools": tools, "temperature": 0}
@@ -65,7 +84,14 @@ async def run(chat: Chat, token: str, base: str, u: dict):
                     msg = data["choices"][0]["message"]
                     calls = msg.get("tool_calls")
                     if not calls:
-                        yield {"type": "final", "text": msg.get("content") or "Could you rephrase that?", "pending": None, "tokens": tokens}
+                        text = (msg.get("content") or "Could you rephrase that?").replace("**", "")
+                        if invented(text, allowed):  # guard against made-up dishes and prices
+                            if not corrected:
+                                corrected = True
+                                msgs.append({"role": "system", "content": "Your draft quoted a price that no tool returned. Call search_restaurants and use only its results."})
+                                continue
+                            text = "I could not find a matching dish. Try a higher budget or a different dish."
+                        yield {"type": "final", "text": text, "pending": None, "tokens": tokens}
                         return
                     msgs.append({"role": "assistant", "content": msg.get("content") or "", "tool_calls": calls})
                     for c in calls:
@@ -87,6 +113,8 @@ async def run(chat: Chat, token: str, base: str, u: dict):
                             yield {"type": "final", "text": f"{lines}\nTotal: Rs {p['total']}{warn}\nReply yes to place the order.",
                                    "pending": {k: p[k] for k in ("confirmation_id", "total", "needs_high_value_ack")}, "tokens": tokens}
                             return
+                        if res and not res.isError:
+                            allowed |= amounts(res.structuredContent)
                         msgs.append({"role": "tool", "tool_call_id": c["id"], "content": out[:4000]})
             yield {"type": "final", "text": "I could not finish that. Please be more specific.", "pending": None, "tokens": tokens}
 
