@@ -117,4 +117,6 @@ def signup(s: Signup):
 def log_in(body: Login):
     return {"token": core.login(body.email, body.password)}
 
+import agent
+app.include_router(agent.router)
 app.mount("/", mcp_app)  # serves /mcp

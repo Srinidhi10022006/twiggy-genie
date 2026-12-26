@@ -1,0 +1,33 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Twiggy Genie</title>
+<style>body{font-family:system-ui;max-width:900px;margin:auto;padding:12px}input,select,button{padding:8px;margin:3px}
+#app{display:none;gap:12px;flex-wrap:wrap}#log,#cart{border:1px solid #ccc;border-radius:8px;padding:10px;white-space:pre-wrap}
+#log{height:60vh;overflow:auto}.me{font-weight:600}.tool{color:#777;font:12px monospace}</style>
+<h2>Twiggy Genie</h2>
+<div id="auth">
+<input id="email" type="email" placeholder="Email"><input id="password" type="password" placeholder="Password"><button id="login">Log in</button>
+<h4>New here? Fill this too, then sign up</h4>
+<select id="diet"><option>veg</option><option>jain</option><option>eggetarian</option><option>nonveg</option></select>
+<select id="city"><option>Bengaluru</option><option>Mumbai</option><option>Delhi</option><option>Hyderabad</option><option>Chennai</option><option>Pune</option></select>
+<input id="budget" type="number" placeholder="Budget (Rs)"><input id="address" placeholder="Address">
+<div>Allergies: <span id="allergens"></span></div><button id="signup">Sign up</button><p id="err"></p></div>
+<div id="app"><div style="flex:2;min-width:280px"><div id="log"></div><input id="msg" placeholder="e.g. spicy food under 300" style="width:70%"><button id="send">Send</button></div>
+<div id="cart" style="flex:1;min-width:200px">Cart is empty</div></div>
+<script>
+const $=id=>document.getElementById(id);let token,history=[],pending=null,busy=false;
+function add(cls,text){const d=document.createElement("div");d.className=cls;d.textContent=text;$("log").append(d);$("log").scrollTop=1e9}
+fetch("/api/allergens").then(r=>r.json()).then(a=>a.forEach(x=>{const l=document.createElement("label"),c=document.createElement("input");c.type="checkbox";c.value=x;l.append(c,x+" ");$("allergens").append(l)}));
+async function auth(path,body){$("err").textContent="Please wait...";const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});const d=await r.json().catch(()=>({}));
+if(!r.ok){$("err").textContent=d.error||"Check the fields and try again.";return}token=d.token;$("auth").style.display="none";$("app").style.display="flex"}
+const who=()=>({email:$("email").value,password:$("password").value});
+$("login").onclick=()=>auth("/api/login",who());
+$("signup").onclick=()=>{if(!who().email||who().password.length<8){$("err").textContent="Enter an email and a password of 8+ characters.";return}
+auth("/api/signup",{...who(),diet:$("diet").value,city:$("city").value,address:$("address").value||null,budget:+$("budget").value||null,allergens:[...document.querySelectorAll("#allergens input:checked")].map(c=>c.value)})};
+function show(e){if(e.type==="tool"){add("tool","→ "+e.name+" "+JSON.stringify(e.args));return}add("",e.text);history.push({role:"assistant",content:e.text});pending=e.pending;
+if(e.cart)$("cart").textContent=e.cart.items.length?e.cart.items.map(i=>i.quantity+" x "+i.name+" Rs "+i.price*i.quantity).join("\n")+"\n\nTotal: Rs "+e.cart.total:"Cart is empty"}
+async function send(){const message=$("msg").value.trim();if(!message||busy)return;busy=true;$("msg").value="";add("me","You: "+message);
+try{const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({message,history,pending})});
+history.push({role:"user",content:message});if(!r.ok)throw 0;const rd=r.body.getReader(),dec=new TextDecoder();let buf="";
+for(;;){const{done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});const lines=buf.split("\n");buf=lines.pop();lines.filter(Boolean).forEach(l=>show(JSON.parse(l)))}}
+catch{add("","Could not reach Genie. Please try again.")}busy=false}
+$("send").onclick=send;$("msg").onkeydown=e=>{if(e.key==="Enter")send()};
+</script>
