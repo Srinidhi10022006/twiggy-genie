@@ -17,7 +17,7 @@ orders = Table("orders", md, Column("id", String, primary_key=True), Column("use
                Column("items", JSON), Column("total", Integer), Column("created", Float), Column("cancelled", Integer))
 md.create_all(engine)
 
-load = lambda n: json.load(open(os.path.join(os.path.dirname(__file__), "data", n)))
+load = lambda n: json.load(open(os.path.join(os.path.dirname(__file__), n)))
 RESTAURANTS = {r["id"]: r for r in load("restaurants.json")}
 DISHES = {d["id"]: d for d in load("dishes.json")}
 CITIES = {"Bengaluru": (12.9716, 77.5946), "Mumbai": (19.076, 72.8777), "Delhi": (28.6139, 77.209),
