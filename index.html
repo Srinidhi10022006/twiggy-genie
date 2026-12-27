@@ -1,7 +1,19 @@
 <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Twiggy Genie</title>
-<style>body{font-family:system-ui;max-width:900px;margin:auto;padding:12px}input,select,button{padding:8px;margin:3px}
-#app{display:none;gap:12px;flex-wrap:wrap}#log,#cart{border:1px solid #ccc;border-radius:8px;padding:10px;white-space:pre-wrap}
-#log{height:60vh;overflow:auto}.me{font-weight:600}.tool{color:#777;font:12px monospace}</style>
+<style>
+*{box-sizing:border-box}body{font-family:system-ui,sans-serif;max-width:960px;margin:auto;padding:16px;background:#fff7f0;color:#222}
+h2{color:#e8590c;margin:4px 0 14px}h2::before{content:"🍽️ "}h4{margin:18px 3px 8px}
+input,select,button{font:inherit;padding:10px 12px;margin:3px;border:1px solid #ddd;border-radius:10px;background:#fff}
+input[type=checkbox]{margin:0 4px 0 10px;accent-color:#e8590c}
+button{background:#e8590c;border-color:#e8590c;color:#fff;font-weight:600;cursor:pointer}button:hover{background:#c94a08}
+#auth,#log,#cart{background:#fff;border:1px solid #f1e0d3;border-radius:16px;padding:16px;box-shadow:0 4px 16px #0000000d}
+#app{display:none;gap:14px;flex-wrap:wrap;align-items:flex-start}
+#log{height:62vh;overflow:auto;display:flex;flex-direction:column;gap:8px;margin-bottom:6px}
+#log div{max-width:85%;padding:9px 13px;border-radius:14px;background:#f4f4f5;white-space:pre-wrap;align-self:flex-start}
+#log div.me{align-self:flex-end;background:#e8590c;color:#fff}
+#log div.tool{background:none;border:1px dashed #ddd;color:#888;font:12px monospace;padding:4px 10px;word-break:break-all}
+#cart{white-space:pre-wrap;line-height:1.7}#cart::before{content:"🛒 Your cart\A";font-weight:700;color:#e8590c}
+#msg{width:calc(100% - 100px)}
+</style>
 <h2>Twiggy Genie</h2>
 <div id="auth">
 <input id="email" type="email" placeholder="Email"><input id="password" type="password" placeholder="Password"><button id="login">Log in</button>
@@ -10,7 +22,7 @@
 <select id="city"><option>Bengaluru</option><option>Mumbai</option><option>Delhi</option><option>Hyderabad</option><option>Chennai</option><option>Pune</option></select>
 <input id="budget" type="number" placeholder="Budget (Rs)"><input id="address" placeholder="Address">
 <div>Allergies: <span id="allergens"></span></div><button id="signup">Sign up</button><p id="err"></p></div>
-<div id="app"><div style="flex:2;min-width:280px"><div id="log"></div><input id="msg" placeholder="e.g. spicy food under 300" style="width:70%"><button id="send">Send</button></div>
+<div id="app"><div style="flex:2;min-width:280px"><div id="log"></div><input id="msg" placeholder="e.g. spicy food under 300"><button id="send">Send</button></div>
 <div id="cart" style="flex:1;min-width:200px">Cart is empty</div></div>
 <script>
 const $=id=>document.getElementById(id);let token,history=[],pending=null,busy=false;
