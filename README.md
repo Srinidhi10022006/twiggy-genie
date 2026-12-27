@@ -1,4 +1,4 @@
-# 🍽️ Twiggy Genie
+#  Twiggy Genie
 
 Order food by chatting with an AI. Diet, allergy and confirmation rules are enforced in code.
 
